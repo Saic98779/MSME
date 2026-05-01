@@ -187,7 +187,7 @@ public class MsmeUnitDetailsController {
 
     @Operation(
             summary = "MSME drilldown summary dashboard",
-            description = "district is mandatory. If mandal is empty, returns mandal-wise counts for the district. If mandal is provided, returns village-wise counts for that mandal."
+            description = "district is mandatory. If mandal is empty, returns mandal-wise counts for the district. If mandal is provided, returns village-wise counts for that mandal. Returns top 10 results by default with pagination support."
     )
     @io.swagger.v3.oas.annotations.parameters.RequestBody(
             required = true,
@@ -204,14 +204,19 @@ public class MsmeUnitDetailsController {
             )
     })
     @PostMapping(path = "/summary/drilldown-dashboard")
-    public ResponseEntity<?> summaryDrilldown(@Valid @RequestBody DistrictMandalSummaryRequest request) {
-    Map<String, MsmeUnitSummaryResponse> summary = msmeUnitDetailsService.summaryOfMsmeDataDrilldown(
+    public ResponseEntity<?> summaryDrilldown(
+            @Valid @RequestBody DistrictMandalSummaryRequest request,
+            @Parameter(description = "Page number (0-based)") @RequestParam(required = false, defaultValue = "0") Integer page,
+            @Parameter(description = "Page size") @RequestParam(required = false, defaultValue = "10") Integer size) {
+        MsmeUnitDrilldownPageResponse summary = msmeUnitDetailsService.summaryOfMsmeDataDrilldownPaginated(
                 request.getDistrict(),
-                request.getMandal()
+                request.getMandal(),
+                page,
+                size
         );
 
-        ApplicationAPIResponse<Map<String, MsmeUnitSummaryResponse>> response =
-                ApplicationAPIResponse.<Map<String, MsmeUnitSummaryResponse>>builder()
+        ApplicationAPIResponse<MsmeUnitDrilldownPageResponse> response =
+                ApplicationAPIResponse.<MsmeUnitDrilldownPageResponse>builder()
                         .data(summary)
                         .success(true)
                         .message("MSME unit drilldown summary retrieved successfully")

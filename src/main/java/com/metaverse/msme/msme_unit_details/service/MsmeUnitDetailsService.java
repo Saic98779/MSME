@@ -668,6 +668,12 @@ public class MsmeUnitDetailsService {
         return buildLocationSummaryMap(countsList, normalizedDistrict, normalizedMandal, true);
     }
 
+    @Deprecated
+    public Map<String, MsmeUnitSummaryResponse> summaryOfMsmeDataDrilldown(String district, String mandal, Integer page, Integer size) {
+        // Use summaryOfMsmeDataDrilldownPaginated instead which returns pagination metadata
+        return summaryOfMsmeDataDrilldownPaginated(district, mandal, page, size).getContent();
+    }
+
     private Map<String, MsmeUnitSummaryResponse> buildLocationSummaryMap(
             List<MsmeUnitSummaryCounts> countsList,
             String district,
@@ -720,4 +726,47 @@ public class MsmeUnitDetailsService {
 
         return result;
     }
+
+    public MsmeUnitDrilldownPageResponse summaryOfMsmeDataDrilldownPaginated(String district, String mandal, Integer page, Integer size) {
+        int safePage = page != null && page >= 0 ? page : 0;
+        int safeSize = size != null && size > 0 ? size : 10;
+        Pageable pageable = PageRequest.of(safePage, safeSize);
+
+        String normalizedDistrict = requireFilter(district, "district");
+        String normalizedMandal = normalizeFilter(mandal);
+
+        Map<String, MsmeUnitSummaryResponse> content;
+        long totalElements;
+        int totalPages;
+
+        if (normalizedMandal == null) {
+            Page<MsmeUnitSummaryCounts> page_data = unitDetailsRepository.fetchMandalSummaryPaginated(
+                    normalizedDistrict,
+                    pageable
+            );
+            List<MsmeUnitSummaryCounts> countsList = page_data.getContent();
+            content = buildLocationSummaryMap(countsList, normalizedDistrict, null, false);
+            totalElements = page_data.getTotalElements();
+            totalPages = page_data.getTotalPages();
+        } else {
+            Page<MsmeUnitSummaryCounts> page_data = unitDetailsRepository.fetchVillageSummaryPaginated(
+                    normalizedDistrict,
+                    normalizedMandal,
+                    pageable
+            );
+            List<MsmeUnitSummaryCounts> countsList = page_data.getContent();
+            content = buildLocationSummaryMap(countsList, normalizedDistrict, normalizedMandal, true);
+            totalElements = page_data.getTotalElements();
+            totalPages = page_data.getTotalPages();
+        }
+
+        return MsmeUnitDrilldownPageResponse.builder()
+                .content(content)
+                .pageNumber(safePage)
+                .pageSize(safeSize)
+                .totalElements(totalElements)
+                .totalPages(totalPages)
+                .build();
+    }
 }
+
