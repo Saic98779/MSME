@@ -1,6 +1,8 @@
 package com.metaverse.msme.exception;
 
 import com.metaverse.msme.common.ApplicationAPIResponse;
+import com.mongodb.MongoTimeoutException;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -149,6 +151,28 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handle MongoDB connectivity and timeout exceptions
+     */
+    @ExceptionHandler({MongoTimeoutException.class, DataAccessResourceFailureException.class})
+    public ResponseEntity<ApplicationAPIResponse<Map<String, String>>> handleMongoConnectivityException(
+            Exception ex, WebRequest request) {
+
+        Map<String, String> errorDetails = new HashMap<>();
+        errorDetails.put("error", ex.getClass().getSimpleName());
+        errorDetails.put("message", "MongoDB is currently unavailable. Please try again later.");
+        errorDetails.put("path", request.getDescription(false).replace("uri=", ""));
+
+        ApplicationAPIResponse<Map<String, String>> response = ApplicationAPIResponse.<Map<String, String>>builder()
+                .success(false)
+                .message("Database connection failed")
+                .code(503)
+                .data(errorDetails)
+                .build();
+
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(response);
+    }
+
+    /**
      * Handle all other exceptions
      */
     @ExceptionHandler(Exception.class)
@@ -181,4 +205,3 @@ public class GlobalExceptionHandler {
         return sw.toString();
     }
 }
-

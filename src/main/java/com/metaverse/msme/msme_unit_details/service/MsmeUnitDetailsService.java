@@ -1,7 +1,6 @@
 package com.metaverse.msme.msme_unit_details.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.metaverse.msme.config.DuplicateProbabilityIndexInitializer;
 import com.metaverse.msme.model.MsmeUnitDetails;
 import com.metaverse.msme.model.User;
 import com.metaverse.msme.model.stage.*;
@@ -34,7 +33,6 @@ public class MsmeUnitDetailsService {
     private final MsmeUnitDetailsHistoryRepository historyRepository;
     private final MsmeHistoryAsyncService historyAsyncService;
     private final ObjectMapper objectMapper;
-    private final DuplicateProbabilityIndexInitializer duplicateProbabilityIndexInitializer;
 
     @Transactional
     public MsmeUnitDetailsDto updateMsmeUnitDetails(Long msmeUnitId, MsmeUnitDetailsDto request, String userId) {
@@ -406,17 +404,8 @@ public class MsmeUnitDetailsService {
 
         List<MsmeDuplicateCriteriaCheck> candidates;
 
-        if (duplicateProbabilityIndexInitializer.isTrigramEnabled()) {
-            candidates = unitDetailsRepository.findDuplicateCandidates(
-                    normalizedDistrictLookup,
-                    normalizedUnitNameLookup,
-                    normalizedOwnerNameLookup,
-                    normalizedMandalLookup,
-                    normalizedVillageLookup
-            );
-        } else {
+
             candidates = unitDetailsRepository.findDuplicateCandidatesByDistrict(normalizedDistrictLookup);
-        }
 
         List<DuplicateProbability> response = new ArrayList<>();
 
@@ -733,7 +722,12 @@ public class MsmeUnitDetailsService {
         Map<String, MsmeUnitSummaryResponse> result = new LinkedHashMap<>();
         for (MsmeUnitSummaryResponse value : merged.values()) {
             String key = villageMode ? value.getVillage() : value.getMandal();
-            result.put(key == null ? "" : key, value);
+            if (key == null || key.trim().isEmpty()) {
+                key = value.getState() != null && !value.getState().trim().isEmpty()
+                        ? value.getState()
+                        : "Telangana";
+            }
+            result.put(key, value);
         }
 
         return result;
@@ -751,7 +745,15 @@ public class MsmeUnitDetailsService {
         long totalElements;
         int totalPages;
 
-        if (normalizedMandal == null) {
+        if (normalizedDistrict == null
+                || normalizedDistrict.equalsIgnoreCase("ALL")
+                || normalizedDistrict.equalsIgnoreCase("TELANGANA")
+                || normalizedDistrict.equalsIgnoreCase("STATE")) {
+            List<MsmeUnitSummaryCounts> countsList = unitDetailsRepository.fetchStateSummary();
+            content = buildLocationSummaryMap(countsList, "STATE", null, false);
+            totalElements = content.size();
+            totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / safeSize);
+        } else if (normalizedMandal == null) {
             Page<MsmeUnitSummaryCounts> page_data = unitDetailsRepository.fetchMandalSummaryPaginated(
                     normalizedDistrict,
                     pageable

@@ -86,6 +86,49 @@ public class MsmeUnitDetailsController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(
+            summary = "Get MSME units by district and mandal",
+            description = "Returns paginated individual MSME unit records filtered by district, mandal and optionally by status. " +
+                    "Accepted status values: COMPLETED, PENDING, NEW, DUPLICATE, YET_TO_START"
+    )
+    @GetMapping("/all")
+    public ResponseEntity<?> getMsmeUnitsByDistrictAndMandal(
+            @Parameter(description = "District name") @RequestParam String district,
+            @Parameter(description = "Mandal name") @RequestParam String mandal,
+            @Parameter(description = "Filter by status. Accepted: COMPLETED, PENDING, NEW, DUPLICATE, YET_TO_START")
+            @RequestParam(required = false) String status,
+            @Parameter(description = "Page number (0-based)") @RequestParam(required = false, defaultValue = "0") Integer page,
+            @Parameter(description = "Page size") @RequestParam(required = false, defaultValue = "10") Integer size) {
+
+        MsmeUnitSearchRequest request = MsmeUnitSearchRequest.builder()
+                .districts(List.of(district))
+                .mandals(List.of(mandal))
+                .applicationStatus(status)
+                .page(page)
+                .size(size)
+                .build();
+
+        Page<MsmeUnitSearchResponse> results = msmeUnitDetailsService.searchMsmeUnits(request);
+
+        MsmeUnitSearchPageResponse pageResponse = MsmeUnitSearchPageResponse.builder()
+                .content(results.getContent())
+                .pageNumber(results.getNumber())
+                .pageSize(results.getSize())
+                .totalElements(results.getTotalElements())
+                .totalPages(results.getTotalPages())
+                .build();
+
+        ApplicationAPIResponse<MsmeUnitSearchPageResponse> response =
+                ApplicationAPIResponse.<MsmeUnitSearchPageResponse>builder()
+                        .data(pageResponse)
+                        .success(true)
+                        .message(results.getTotalElements() + " units found")
+                        .code(200)
+                        .build();
+
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping("/search")
     @Operation(
             summary = "Search MSME units",

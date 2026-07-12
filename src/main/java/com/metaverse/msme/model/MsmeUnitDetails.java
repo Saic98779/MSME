@@ -90,7 +90,7 @@ public class MsmeUnitDetails {
     private String caste;
 
     @Column(name = "specialcategory", columnDefinition = "TEXT")
-    private String specialCategory;
+    private String specialCategory; //disablity
 
     @Column(name = "gender", columnDefinition = "TEXT")
     private String gender;
