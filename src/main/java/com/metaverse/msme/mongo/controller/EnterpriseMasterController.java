@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,6 +29,39 @@ public class EnterpriseMasterController {
 
         return ResponseEntity.ok(
                 service.getEnterprises(isDuplicate, masterUnitName));
+    }
+
+    @GetMapping("/all")
+    public ResponseEntity<EnterpriseMasterPageResponse> getAllEnterprises(
+            @RequestParam(required = false, defaultValue = "0") Integer page,
+            @RequestParam(required = false, defaultValue = "10") Integer size) {
+
+        var results = service.getAllEnterprises(page, size);
+        EnterpriseMasterPageResponse response = EnterpriseMasterPageResponse.builder()
+                .content(results.getContent())
+                .pageNumber(results.getNumber())
+                .pageSize(results.getSize())
+                .totalElements(results.getTotalElements())
+                .totalPages(results.getTotalPages())
+                .build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/search")
+    public ResponseEntity<EnterpriseMasterDynamicFilterResponse> searchEnterprises(
+            @RequestBody EnterpriseMasterDynamicFilterRequest request) {
+
+        var results = service.getEnterprisesByFilters(request);
+        EnterpriseMasterDynamicFilterResponse response = EnterpriseMasterDynamicFilterResponse.builder()
+                .content(results.getContent())
+                .pageNumber(results.getNumber())
+                .pageSize(results.getSize())
+                .totalElements(results.getTotalElements())
+                .totalPages(results.getTotalPages())
+                .build();
+
+        return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}")
