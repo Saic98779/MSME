@@ -13,12 +13,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
@@ -35,23 +33,14 @@ public class MsmeUnitDetailsController {
             summary = "Update MSME unit details",
             description = "Update existing MSME unit information by unit ID"
     )
-    @SecurityRequirement(name = "Bearer Authentication")
-    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> updateMsmeUnitDetails(
             @Parameter(description = "MSME Unit ID") @RequestParam(required = false) Long msmeUnitId,
             @RequestBody MsmeUnitDetailsDto request) {
 
+        // Authentication is optional; record the user only when a valid token was sent
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        String userId = authentication.getName();
-
-        if (userId == null || "anonymousUser".equals(userId)) {
-            ApplicationAPIResponse<String> response = ApplicationAPIResponse.<String>builder()
-                    .success(false)
-                    .message("User authentication required")
-                    .code(401)
-                    .build();
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
-        }
+        String userId = authentication != null && !"anonymousUser".equals(authentication.getName())
+                ? authentication.getName() : null;
 
         MsmeUnitDetailsDto updated = msmeUnitDetailsService.updateMsmeUnitDetails(msmeUnitId, request, userId);
 
@@ -165,9 +154,10 @@ public class MsmeUnitDetailsController {
 
 
     @GetMapping(path = "/dashboard")
-    public ResponseEntity<?> summaryOfMsmeUnits(Principal principal) {
-        String userId = principal.getName();
-        MsmeUnitSummaryResponse summary = msmeUnitDetailsService.summaryOfMsmeData();
+    public ResponseEntity<?> summaryOfMsmeUnits(
+            @RequestParam(required = false) String district,
+            @RequestParam(required = false) String mandal) {
+        MsmeUnitSummaryResponse summary = msmeUnitDetailsService.dashboardSummary(district, mandal);
         ApplicationAPIResponse<MsmeUnitSummaryResponse> response =
                 ApplicationAPIResponse.<MsmeUnitSummaryResponse>builder()
                         .data(summary)

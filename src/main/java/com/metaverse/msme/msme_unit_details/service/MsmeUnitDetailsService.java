@@ -350,26 +350,31 @@ public class MsmeUnitDetailsService {
     }
 
 
-    public MsmeUnitSummaryResponse summaryOfMsmeData() {
+    public MsmeUnitSummaryResponse dashboardSummary(String district, String mandal) {
 
+        // Use the logged-in user's district/mandal when a token was sent; otherwise fall back to the request params
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        User userDetails = (User) authentication.getPrincipal();
+        User userDetails = authentication != null && authentication.getPrincipal() instanceof User user ? user : null;
+        if (userDetails != null) {
+            district = userDetails.getDistrict();
+            mandal = userDetails.getMandal();
+        }
 
-        if (userDetails.getDistrict() == null) {
+        if (district == null) {
             throw new IllegalArgumentException("district is required");
         }
 
 
         MsmeUnitSummaryCounts counts;
-        if (userDetails.getMandal() == null) {
-            counts = unitDetailsRepository.fetchDistrictSummary(userDetails.getDistrict());
+        if (mandal == null) {
+            counts = unitDetailsRepository.fetchDistrictSummary(district);
         } else {
-            counts = unitDetailsRepository.fetchDistrictMandalSummary(userDetails.getDistrict(), userDetails.getMandal());
+            counts = unitDetailsRepository.fetchDistrictMandalSummary(district, mandal);
         }
 
         MsmeUnitSummaryResponse response = new MsmeUnitSummaryResponse();
-        response.setDistrict(userDetails.getDistrict());
-        response.setMandal(userDetails.getMandal());
+        response.setDistrict(district);
+        response.setMandal(mandal);
          response.setTarget(counts.getTarget());
         response.setCompletedMsmes(counts.getCompletedMsmes());
         response.setPendingMsmes(counts.getPendingMsmes());
