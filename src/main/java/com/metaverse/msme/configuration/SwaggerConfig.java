@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Configuration
@@ -49,11 +50,18 @@ public class SwaggerConfig {
                                         .bearerFormat("JWT")
                                         .description("Enter JWT Bearer token in the format: Bearer <token>")));
 
+        // Comma-separated URLs/descriptions; the first server is the default used in generated curl snippets
         if (swaggerServerUrl != null && !swaggerServerUrl.isBlank()) {
-            String description = (swaggerServerDescription == null || swaggerServerDescription.isBlank())
-                    ? "Configured Server"
-                    : swaggerServerDescription;
-            openAPI.servers(List.of(new Server().url(swaggerServerUrl).description(description)));
+            String[] urls = swaggerServerUrl.split(",");
+            String[] descriptions = swaggerServerDescription == null ? new String[0] : swaggerServerDescription.split(",");
+            List<Server> servers = new ArrayList<>();
+            for (int i = 0; i < urls.length; i++) {
+                String description = i < descriptions.length && !descriptions[i].isBlank()
+                        ? descriptions[i].trim()
+                        : "Configured Server";
+                servers.add(new Server().url(urls[i].trim()).description(description));
+            }
+            openAPI.servers(servers);
         }
 
         return openAPI;
